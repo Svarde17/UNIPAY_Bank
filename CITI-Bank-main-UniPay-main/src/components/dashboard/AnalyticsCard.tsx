@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { 
   AreaChart, 
   Area, 
@@ -9,18 +9,26 @@ import {
   Tooltip, 
   ResponsiveContainer 
 } from 'recharts';
-
-const data = [
-  { name: 'Jan', amount: 1000 },
-  { name: 'Feb', amount: 1500 },
-  { name: 'Mar', amount: 1200 },
-  { name: 'Apr', amount: 1800 },
-  { name: 'May', amount: 2000 },
-  { name: 'Jun', amount: 2400 },
-  { name: 'Jul', amount: 2100 }
-];
+import { useTransactions } from '@/hooks/useTransactions';
 
 const AnalyticsCard = () => {
+  const { transactions } = useTransactions();
+
+  const chartData = useMemo(() => {
+    const monthlyData = transactions.reduce((acc, tx) => {
+      const date = new Date(tx.date);
+      const monthKey = date.toLocaleDateString('en-US', { month: 'short' });
+      
+      if (!acc[monthKey]) {
+        acc[monthKey] = { name: monthKey, amount: 0 };
+      }
+      
+      acc[monthKey].amount += Math.abs(tx.amount);
+      return acc;
+    }, {} as Record<string, { name: string; amount: number }>);
+
+    return Object.values(monthlyData).slice(-7); // Last 7 months
+  }, [transactions]);
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm h-96">
       <div className="flex items-center justify-between mb-6">
@@ -38,7 +46,7 @@ const AnalyticsCard = () => {
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
-            data={data}
+            data={chartData}
             margin={{
               top: 10,
               right: 30,

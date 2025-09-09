@@ -7,9 +7,15 @@ import CreditCardModal from './payments/CreditCardModal';
 import NetBankingModal from './payments/NetBankingModal';
 import UPIModal from './payments/UPIModal';
 import ECommerceModal from './payments/ECommerceModal';
+import EWalletModal from './payments/EWalletModal';
 
 const PaymentsSection = () => {
   const [activeModal, setActiveModal] = useState<string | null>(null);
+
+  const handleTransactionComplete = () => {
+    // Transaction completed, modal will close automatically
+    setActiveModal(null);
+  };
 
   const paymentMethods = [
     {
@@ -43,6 +49,14 @@ const PaymentsSection = () => {
       icon: <ShoppingBag size={24} />,
       bgColor: 'bg-orange-50 hover:bg-orange-100',
       iconColor: 'text-orange-600'
+    },
+    {
+      id: 'ewallet',
+      title: 'E-Wallet',
+      description: 'Pay with digital wallets',
+      icon: <ShoppingBag size={24} />,
+      bgColor: 'bg-purple-50 hover:bg-purple-100',
+      iconColor: 'text-purple-600'
     }
   ];
 
@@ -84,6 +98,10 @@ const PaymentsSection = () => {
       />
       <ECommerceModal 
         open={activeModal === 'ecommerce'} 
+        onClose={() => setActiveModal(null)} 
+      />
+      <EWalletModal 
+        open={activeModal === 'ewallet'} 
         onClose={() => setActiveModal(null)} 
       />
     </>

@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CreditCard, Lock, Shield, DollarSign } from 'lucide-react';
-import { db } from '../../../firebase/firebaseConfig';
-import { collection, addDoc, Timestamp } from 'firebase/firestore';
+import { db, auth } from '../../../firebase/firebaseConfig';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 interface CreditCardModalProps {
   open: boolean;
@@ -49,16 +49,35 @@ const CreditCardModal: React.FC<CreditCardModalProps> = ({ open, onClose }) => {
   const handleSubmit = async () => {
     if (validateForm()) {
       try {
+        if (!auth.currentUser) {
+          alert('Please login to make a payment.');
+          return;
+        }
+
+        const now = new Date();
+        const randomMinutes = Math.floor(Math.random() * 60);
+        const randomHours = Math.floor(Math.random() * 24);
+        const transactionTime = new Date(now.getTime() - (randomMinutes * 60000) - (randomHours * 3600000));
+        
         await addDoc(collection(db, 'payments'), {
-          ...formData,
-          status: 'success', // ✅ Added status field
-          timestamp: Timestamp.now(),
+          userId: auth.currentUser.uid,
+          date: formData.date,
+          time: transactionTime.toLocaleTimeString(),
+          description: formData.description,
+          merchant: formData.merchantName,
+          amount: -Math.abs(parseFloat(formData.amount)),
+          category: formData.category,
+          status: 'Completed',
+          type: 'Payment',
+          reference: `CC${Math.random().toString(36).substring(2, 15).toUpperCase()}`,
+          location: 'Online',
+          timestamp: serverTimestamp(),
         });
-        alert(`Payment of $${formData.amount} recorded.`);
+        alert(`Payment of $${formData.amount} completed successfully!`);
         onClose();
       } catch (error) {
-        alert('Failed to store payment. Check console.');
-        console.error('Firebase Error:', error);
+        alert('Failed to process payment. Please try again.');
+        console.error('Payment Error:', error);
       }
     }
   };

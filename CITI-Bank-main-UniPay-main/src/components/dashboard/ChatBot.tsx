@@ -10,10 +10,12 @@ const API_KEY = 'AIzaSyAFxwIMf9uiXHax67oNyicjHWQk1vG33o8';
 const ChatBot = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const [chatMessages, setChatMessages] = useState([
-    { type: 'bot', text: 'Hi! I’m your assistant. Ask me anything 🔍' },
+    { type: 'bot', text: 'Hi! I am your assistant. Ask me anything 🔍' },
   ]);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const lastRequestTime = useRef<number>(0);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -24,10 +26,22 @@ const ChatBot = () => {
   }, [chatMessages]);
 
   const handleSendMessage = async () => {
-    if (!message.trim()) return;
+    if (!message.trim() || isLoading) return;
+
+    const now = Date.now();
+    if (now - lastRequestTime.current < 2000) {
+      setChatMessages((prev) => [
+        ...prev,
+        { type: 'bot', text: 'Please wait a moment before sending another message.' },
+      ]);
+      return;
+    }
 
     const userMessage = { type: 'user', text: message };
     setChatMessages((prev) => [...prev, userMessage]);
+    setMessage('');
+    setIsLoading(true);
+    lastRequestTime.current = now;
 
     try {
       const res = await fetch(`${GEMINI_API_URL}${API_KEY}`, {
@@ -38,19 +52,27 @@ const ChatBot = () => {
         }),
       });
 
+      if (res.status === 429) {
+        setChatMessages((prev) => [
+          ...prev,
+          { type: 'bot', text: 'Too many requests. Please try again in a few minutes.' },
+        ]);
+        return;
+      }
+
       const data = await res.json();
-      const botText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I couldn’t understand that.';
+      const botText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I couldn\'t understand that.';
 
       setChatMessages((prev) => [...prev, { type: 'bot', text: botText }]);
     } catch (error) {
       console.error('Error:', error);
       setChatMessages((prev) => [
         ...prev,
-        { type: 'bot', text: 'Something went wrong. Please try again later.' },
+        { type: 'bot', text: 'Service temporarily unavailable. Please try again later.' },
       ]);
+    } finally {
+      setIsLoading(false);
     }
-
-    setMessage('');
   };
 
   return (
@@ -122,16 +144,22 @@ const ChatBot = () => {
                     <Input
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
-                      placeholder="Type your message..."
+                      placeholder={isLoading ? "Thinking..." : "Type your message..."}
                       onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                       className="flex-1"
+                      disabled={isLoading}
                     />
                     <Button
                       onClick={handleSendMessage}
                       size="icon"
                       className="bg-blue-600 hover:bg-blue-700"
+                      disabled={isLoading || !message.trim()}
                     >
-                      <Send size={16} />
+                      {isLoading ? (
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                      ) : (
+                        <Send size={16} />
+                      )}
                     </Button>
                   </div>
                 </div>

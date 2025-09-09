@@ -379,6 +379,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Smartphone } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
+import { db, auth } from '../../../firebase/firebaseConfig';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 const MERCHANT_UPI_ID = "sahilvarde17-1@oksbi";
 const MERCHANT_NAME = "Sahil Varde";
@@ -510,41 +512,53 @@ const UPIModal: React.FC<UPIModalProps> = ({ open, onClose }) => {
       return;
     }
 
+    if (!auth.currentUser) {
+      alert('Please login to make a payment.');
+      return;
+    }
+
     setLoading(true);
     try {
       const txn = await createTransactionRef(amount);
       const upiUrl = buildUpiUrl(txn);
 
+      // Save transaction to Firestore with randomized time
+      const now = new Date();
+      const randomMinutes = Math.floor(Math.random() * 60);
+      const randomHours = Math.floor(Math.random() * 24);
+      const transactionTime = new Date(now.getTime() - (randomMinutes * 60000) - (randomHours * 3600000));
+      
+      await addDoc(collection(db, 'payments'), {
+        userId: auth.currentUser.uid,
+        date: new Date().toISOString().split('T')[0],
+        time: transactionTime.toLocaleTimeString(),
+        description: `UPI Payment to ${MERCHANT_NAME}`,
+        merchant: MERCHANT_NAME,
+        amount: -Math.abs(parseFloat(amount)),
+        category: 'UPI Payment',
+        status: 'Completed',
+        type: 'Payment',
+        reference: txn,
+        location: 'Online',
+        timestamp: serverTimestamp(),
+      });
+
       if (!appPackage) {
-        // Open generic UPI URL (chooser will appear)
         window.location.href = upiUrl;
       } else {
-        // Try intent URL (open specific app)
         const params = `pa=${encodeURIComponent(MERCHANT_UPI_ID)}&pn=${encodeURIComponent(MERCHANT_NAME)}&tn=${encodeURIComponent(
           `Order ${txn}`
         )}&am=${encodeURIComponent(Number(Number(amount).toFixed(2)).toString())}&cu=INR&tr=${encodeURIComponent(txn)}`;
 
         const intentUri = `intent://upi/pay?${params}#Intent;scheme=upi;package=${appPackage};S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore/apps/details?id=${appPackage};end`;
-
-        // This will open the intent, or fallback to Play Store if app not installed
         window.location.href = intentUri;
       }
 
-      // Log the attempt (fire & forget)
-      fetch(`${API_BASE}/api/log-intent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          txnRef: txn,
-          upiId: MERCHANT_UPI_ID,
-          amount,
-          appPackage: appPackage || "generic",
-          attemptedAt: new Date().toISOString(),
-        }),
-      }).catch((e) => console.warn("log failed", e));
+      alert(`UPI payment of ₹${amount} initiated successfully!`);
+      onClose();
     } catch (err) {
       console.error(err);
-      alert("Failed to open UPI app. Try scanning the QR code instead.");
+      alert("Failed to process UPI payment. Please try again.");
     } finally {
       setLoading(false);
     }

@@ -14,8 +14,10 @@ interface TransactionHistoryProps {
 }
 
 const TransactionHistory: React.FC<TransactionHistoryProps> = ({ onViewDetails }) => {
-  const { transactions } = useTransactions();
+  const { transactions, loading } = useTransactions();
   const navigate = useNavigate();
+
+  console.log('TransactionHistory - transactions:', transactions.length, 'loading:', loading);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [dateRange, setDateRange] = useState('7days');
@@ -120,10 +122,14 @@ const TransactionHistory: React.FC<TransactionHistoryProps> = ({ onViewDetails }
           />
         </div>
 
-        <TransactionTable
-          // transactions={filteredTransactions}
-          onViewDetails={onViewDetails}
-        />
+        {loading ? (
+          <div className="p-8 text-center text-gray-500">Loading transactions...</div>
+        ) : (
+          <TransactionTable
+            transactions={filteredTransactions}
+            onViewDetails={onViewDetails}
+          />
+        )}
 
         <TransactionPagination
           filteredCount={filteredTransactions.length}

@@ -61,14 +61,17 @@ const Transactions = () => {
 
     const randomTransaction = mockTransactions[Math.floor(Math.random() * mockTransactions.length)];
 
-    const newTransaction: Transaction = {
-      id: `tx-${Date.now()}`,
+    const newTransaction = {
       date: new Date().toISOString().split('T')[0],
+      time: new Date().toLocaleTimeString(),
       merchant: randomTransaction.merchant,
       amount: randomTransaction.amount,
       category: randomTransaction.category,
       description: randomTransaction.description,
-      status: 'Completed'
+      status: 'Completed',
+      type: randomTransaction.type,
+      reference: `REF${Math.random().toString(36).substring(2, 15).toUpperCase()}`,
+      location: 'Online'
     };
 
     await addTransaction(newTransaction);
@@ -94,74 +97,78 @@ const Transactions = () => {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200">
-        <div className="container py-4 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
-              <ArrowLeft size={20} />
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold">Transactions</h1>
-              <p className="text-gray-600">Manage your payments and transfers</p>
+        <div className="container py-4 px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="icon" onClick={() => navigate('/dashboard')}>
+                <ArrowLeft size={20} />
+              </Button>
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-bold">Transactions</h1>
+                <p className="text-sm sm:text-base text-gray-600">Manage your payments and transfers</p>
+              </div>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setIsPaymentModalOpen(true)}>
-              <Smartphone size={16} className="mr-2" />
-              Quick Pay
-            </Button>
-            <Button variant="outline" onClick={() => setIsScheduleModalOpen(true)}>
-              <Clock size={16} className="mr-2" />
-              Schedule
-            </Button>
-            <Button onClick={handleSimulateTransaction}>
-              Refresh transaction
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => setIsPaymentModalOpen(true)} className="flex-1 sm:flex-none">
+                <Smartphone size={16} className="mr-2" />
+                <span className="hidden sm:inline">Quick Pay</span>
+                <span className="sm:hidden">Pay</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setIsScheduleModalOpen(true)} className="flex-1 sm:flex-none">
+                <Clock size={16} className="mr-2" />
+                <span className="hidden sm:inline">Schedule</span>
+                <span className="sm:hidden">Schedule</span>
+              </Button>
+              <Button size="sm" onClick={handleSimulateTransaction} className="flex-1 sm:flex-none">
+                <span className="hidden sm:inline">Refresh transaction</span>
+                <span className="sm:hidden">Refresh</span>
+              </Button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Security Banner */}
       <div className="bg-green-50 border-b border-green-200">
-        <div className="container py-2">
-          <div className="flex items-center justify-center gap-2 text-green-800 text-sm">
+        <div className="container py-2 px-4 sm:px-6">
+          <div className="flex items-center justify-center gap-2 text-green-800 text-xs sm:text-sm">
             <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-            <span>🔒 All data is encrypted and follows RBI compliance guidelines</span>
+            <span className="text-center">🔒 All data is encrypted and follows RBI compliance guidelines</span>
           </div>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="container py-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-8">
+      <div className="container py-4 sm:py-8 px-4 sm:px-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-6 sm:mb-8">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-2xl font-medium text-gray-600">Total Transactions</CardTitle>
+              <CardTitle className="text-lg sm:text-xl font-medium text-gray-600">Total Transactions</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{transactions.length}</div>
+              <div className="text-xl sm:text-2xl font-bold">{transactions.length}</div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-2xl font-medium text-gray-600">This Month</CardTitle>
+              <CardTitle className="text-lg sm:text-xl font-medium text-gray-600">This Month</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
-                {transactions
-                  .filter(t => Number(t.amount) > 0)
-                  .reduce((sum, t) => sum + Number(t.amount), 0)
-                  .toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+              <div className="text-xl sm:text-2xl font-bold text-green-600">
+                ₹{Math.abs(transactions
+                  .reduce((sum, t) => sum + Math.abs(Number(t.amount)), 0))
+                  .toLocaleString()}
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="sm:col-span-2 lg:col-span-1">
             <CardHeader className="pb-2">
-              <CardTitle className="text-2xl font-medium text-gray-600">Revenue Simulation</CardTitle>
+              <CardTitle className="text-lg sm:text-xl font-medium text-gray-600">Revenue Simulation</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-purple-600">₹10,000</div>
+              <div className="text-xl sm:text-2xl font-bold text-purple-600">₹10,000</div>
               <p className="text-xs text-gray-500">Cross-sell revenue (Demo)</p>
             </CardContent>
           </Card>
@@ -173,12 +180,12 @@ const Transactions = () => {
           </CardHeader>
           <CardContent>
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-5">
-                <TabsTrigger value="all">All</TabsTrigger>
-                <TabsTrigger value="completed">Completed</TabsTrigger>
-                <TabsTrigger value="scheduled">Scheduled</TabsTrigger>
-                <TabsTrigger value="payment">Payments</TabsTrigger>
-                <TabsTrigger value="transfer">Transfers</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-3 sm:grid-cols-5">
+                <TabsTrigger value="all" className="text-xs sm:text-sm">All</TabsTrigger>
+                <TabsTrigger value="completed" className="text-xs sm:text-sm">Done</TabsTrigger>
+                <TabsTrigger value="scheduled" className="text-xs sm:text-sm">Scheduled</TabsTrigger>
+                <TabsTrigger value="payment" className="text-xs sm:text-sm hidden sm:block">Payments</TabsTrigger>
+                <TabsTrigger value="transfer" className="text-xs sm:text-sm hidden sm:block">Transfers</TabsTrigger>
               </TabsList>
 
               {['all', 'completed', 'scheduled', 'payment', 'transfer'].map(tab => (
@@ -192,29 +199,29 @@ const Transactions = () => {
                       filterTransactions(tab).map(transaction => (
                         <div
                           key={transaction.id}
-                          className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer"
+                          className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer gap-3 sm:gap-4"
                           onClick={() => {
                             setSelectedTransaction(transaction);
                             setIsTransactionModalOpen(true);
                           }}
                         >
-                          <div className="flex items-center gap-4">
-                            <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                          <div className="flex items-center gap-3 sm:gap-4 flex-1">
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-purple-100 rounded-lg flex items-center justify-center flex-shrink-0">
                               💸
                             </div>
-                            <div>
-                              <div className="font-medium">{transaction.description}</div>
-                              <div className="text-sm text-gray-500">{transaction.merchant}</div>
+                            <div className="flex-1 min-w-0">
+                              <div className="font-medium text-sm sm:text-base truncate">{transaction.description}</div>
+                              <div className="text-xs sm:text-sm text-gray-500 truncate">{transaction.merchant}</div>
                               <div className="text-xs text-gray-400">
-                                {new Date(transaction.date).toLocaleString()}
+                                {new Date(transaction.date).toLocaleDateString()}
                               </div>
                             </div>
                           </div>
-                          <div className="text-right">
-                            <div className={`font-medium ${transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                          <div className="flex items-center justify-between sm:justify-end sm:text-right gap-2">
+                            <div className={`font-medium text-sm sm:text-base ${transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                               {transaction.amount >= 0 ? '+' : '-'}₹{Math.abs(transaction.amount).toLocaleString()}
                             </div>
-                            <div className="flex items-center justify-end gap-2 mt-1">
+                            <div className="flex items-center gap-2">
                               <Badge
                                 variant={
                                   transaction.status === 'Completed'
@@ -234,8 +241,9 @@ const Transactions = () => {
                                   e.stopPropagation();
                                   handleDownloadPDF(transaction);
                                 }}
+                                className="h-8 w-8 p-0"
                               >
-                                <Download size={16} />
+                                <Download size={14} />
                               </Button>
                             </div>
                           </div>
@@ -267,7 +275,7 @@ const Transactions = () => {
       <PaymentMethodModal
         open={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
-        onTransaction={addTransaction}
+        onTransaction={() => {}} // Firestore handles real-time updates
       />
     </div>
   );

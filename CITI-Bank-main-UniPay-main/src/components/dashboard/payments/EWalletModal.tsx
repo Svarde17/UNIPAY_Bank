@@ -2,7 +2,10 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Wallet } from 'lucide-react';
+import { db, auth } from '../../../firebase/firebaseConfig';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 interface EWalletModalProps {
   open: boolean;
@@ -12,6 +15,7 @@ interface EWalletModalProps {
 const EWalletModal: React.FC<EWalletModalProps> = ({ open, onClose }) => {
   const [selectedWallet, setSelectedWallet] = useState('');
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const [amount, setAmount] = useState('');
 
   const wallets = [
     { 
@@ -42,11 +46,42 @@ const EWalletModal: React.FC<EWalletModalProps> = ({ open, onClose }) => {
     setShowConfirmation(true);
   };
 
-  const handleConfirm = () => {
-    alert(`Processing payment via ${selectedWallet}... This is a demo implementation.`);
-    onClose();
-    setShowConfirmation(false);
-    setSelectedWallet('');
+  const handleConfirm = async () => {
+    if (!amount || parseFloat(amount) <= 0) {
+      alert('Please enter a valid amount.');
+      return;
+    }
+
+    if (!auth.currentUser) {
+      alert('Please login to make a payment.');
+      return;
+    }
+
+    try {
+      await addDoc(collection(db, 'payments'), {
+        userId: auth.currentUser.uid,
+        date: new Date().toISOString().split('T')[0],
+        time: new Date().toLocaleTimeString(),
+        description: `E-Wallet Payment via ${selectedWallet}`,
+        merchantName: selectedWallet,
+        amount: -Math.abs(parseFloat(amount)),
+        category: 'E-Wallet',
+        status: 'Completed',
+        type: 'Payment',
+        reference: `EW${Math.random().toString(36).substring(2, 15).toUpperCase()}`,
+        location: 'Online',
+        timestamp: serverTimestamp(),
+      });
+
+      alert(`Payment of $${amount} via ${selectedWallet} completed successfully!`);
+      onClose();
+      setShowConfirmation(false);
+      setSelectedWallet('');
+      setAmount('');
+    } catch (error) {
+      console.error('Error saving transaction:', error);
+      alert('Failed to process payment. Please try again.');
+    }
   };
 
   const handleCancel = () => {
@@ -66,6 +101,17 @@ const EWalletModal: React.FC<EWalletModalProps> = ({ open, onClose }) => {
         
         {!showConfirmation ? (
           <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium mb-2 block">Payment Amount ($)</label>
+              <Input
+                placeholder="Enter amount to pay"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                type="number"
+                min="0"
+                step="0.01"
+              />
+            </div>
             <p className="text-sm text-gray-600">Select your preferred wallet to continue</p>
             
             <div className="space-y-3">
@@ -104,7 +150,7 @@ const EWalletModal: React.FC<EWalletModalProps> = ({ open, onClose }) => {
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-sm text-gray-600">Amount:</span>
-                <span className="font-semibold text-lg">₹1,000.00</span>
+                <span className="font-semibold text-lg">${amount || '0.00'}</span>
               </div>
             </div>
 

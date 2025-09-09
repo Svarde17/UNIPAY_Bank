@@ -13,6 +13,8 @@ import {
   DialogTitle
 } from '@/components/ui/dialog';
 import { Transaction } from '@/types/transaction';
+import { auth, db } from '@/firebase/firebaseConfig';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 interface ScheduleTransactionModalProps {
   open: boolean;
@@ -34,11 +36,10 @@ export const ScheduleTransactionModal: React.FC<ScheduleTransactionModalProps> =
     scheduledTime: ''
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    const transaction: Transaction = {
-      id: `tx-scheduled-${Date.now()}`,
+    const transaction = {
       date: formData.scheduledDate,
       time: formData.scheduledTime,
       description: formData.description,
@@ -48,10 +49,24 @@ export const ScheduleTransactionModal: React.FC<ScheduleTransactionModalProps> =
       category: 'Scheduled Payment',
       status: 'Scheduled',
       reference: `REF${Math.random().toString(36).substring(2, 15).toUpperCase()}`,
-      scheduledDate: formData.scheduledDate
+      scheduledDate: formData.scheduledDate,
+      location: 'Scheduled'
     };
 
-    onSchedule(transaction);
+    // Save to Firestore with userId
+    if (auth.currentUser) {
+      try {
+        await addDoc(collection(db, 'payments'), {
+          ...transaction,
+          userId: auth.currentUser.uid,
+          timestamp: serverTimestamp()
+        });
+      } catch (error) {
+        console.error('Error saving scheduled transaction:', error);
+      }
+    }
+
+    onSchedule({ id: `tx-scheduled-${Date.now()}`, ...transaction } as Transaction);
     onClose();
     
     // Reset form

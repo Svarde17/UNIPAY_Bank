@@ -16,11 +16,11 @@ const Hero = () => {
             </span>
           </div>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
-            Your Ultimate <span className="text-primary">Digital Payment</span> Platform
+            Simple <span className="text-primary">Digital Banking</span> Solution
           </h1>
           <p className="text-lg text-gray-600 md:pr-10">
-            UNI-PAY combines payments, chat, shopping, and analytics into one seamless digital experience. 
-            Manage finances, connect with others, and shop all in one secure platform.
+            UniPay offers secure digital banking with multiple payment options, transaction tracking, 
+            and account management - all designed for the modern user.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 pt-2">
             <Button size="lg" asChild>
@@ -30,20 +30,20 @@ const Hero = () => {
               <Link to="/#learn-more">Learn More</Link>
             </Button>
           </div>
-          <div className="flex items-center space-x-2 pt-2">
-            {/* <div className="flex -space-x-2">
+          <div className="flex items-center space-x-3 pt-4">
+            <div className="flex -space-x-2">
               {[1, 2, 3, 4].map((i) => (
                 <div 
                   key={i} 
-                  className="h-8 w-8 rounded-full bg-gray-300 border-2 border-white flex items-center justify-center overflow-hidden"
+                  className="h-8 w-8 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 border-2 border-white flex items-center justify-center text-white text-xs font-medium shadow-sm"
                 >
-                  <span className="text-xs font-medium text-gray-700">{i}</span>
+                  {i === 1 ? '👤' : i === 2 ? '💼' : i === 3 ? '🏦' : '✨'}
                 </div>
               ))}
-            </div> */}
-            {/* <span className="text-sm text-gray-600">
-              +5,000 users trust UNI-PAY for their digital payments
-            </span> */}
+            </div>
+            <span className="text-sm text-gray-600 font-medium">
+              Join <span className="text-blue-600 font-semibold">50+ users</span> who trust UniPay for secure digital banking
+            </span>
           </div>
         </div>
         <div className="flex-1 relative">

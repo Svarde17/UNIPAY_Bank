@@ -8,7 +8,7 @@ const Register = () => {
     <div className="min-h-screen bg-gray-100 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <Link to="/" className="flex items-center justify-center space-x-2">
-          <div className="h-10 w-10 rounded-md bg-gradient-purple flex items-center justify-center">
+          <div className="h-10 w-10 rounded-md bg-gradient-to-r from-blue-600 to-purple-600 flex items-center justify-center">
             <span className="text-white font-bold text-xl">U</span>
           </div>
           <span className="font-bold text-2xl">UNI-PAY</span>

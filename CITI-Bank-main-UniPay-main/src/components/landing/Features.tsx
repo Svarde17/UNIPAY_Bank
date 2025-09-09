@@ -10,30 +10,26 @@ const Features = () => {
   const features = [
     {
       icon: <CreditCard size={24} />,
-      title: 'Digital Payments',
-      description: 'Send and receive money instantly without any fees. Support for multiple currencies and payment methods.',
+      title: 'Multiple Payment Options',
+      description: 'UPI, Net Banking, Credit/Debit Cards, and E-wallets - all in one platform for convenient transactions.',
       className: 'animate-pulse-glow'
     },
     {
-      icon: <MessageSquare size={24} />,
-      title: 'Secure Chat',
-      description: 'End-to-end encrypted messaging for secure communication about financial matters with other users.',
+      icon: <PieChart size={24} />,
+      title: 'Transaction Analytics',
+      description: 'Track your spending patterns with detailed charts and insights to manage your finances better.',
       className: 'animate-pulse-glow'
     },
     {
       icon: <ShoppingBag size={24} />,
-      title: 'Integrated Shop',
-      description: 'Browse and purchase products directly within the app with seamless payment integration.',
+      title: 'Account Management',
+      description: 'Manage your bank accounts, apply for cards, and view transaction history all in one place.',
       className: 'animate-pulse-glow'
     },
     {
-      // icon: <PieChart size={24} />,
-      // title: 'Smart Analytics',
-      // description: 'Track and analyze your spending habits with detailed charts and personalized insights.',
-      // className: 'animate-pulse-glow'
       icon: <ShieldCheck size={24} />,
-      title: 'Secure Payment',
-      description: 'Experience safe and encrypted transactions with our trusted payment gateway.',
+      title: 'Secure Banking',
+      description: 'Bank-grade security with encryption, OTP verification, and secure authentication systems.',
       className: 'animate-pulse-glow'
     },
   ];
@@ -41,10 +37,10 @@ const Features = () => {
   return (
     <section id="features" className="container py-20">
       <div className="text-center max-w-2xl mx-auto mb-16">
-        <h2 className="text-3xl font-bold mb-4">Powerful Features for Modern Finance</h2>
+        <h2 className="text-3xl font-bold mb-4">Essential Banking Features</h2>
         <p className="text-gray-600">
-          UNI-PAY brings together essential financial tools in one seamless platform,
-          making it easier than ever to manage your digital finances.
+          UniPay provides all the essential banking services you need in one secure,
+          easy-to-use digital platform.
         </p>
       </div>
 

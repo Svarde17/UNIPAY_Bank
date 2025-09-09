@@ -16,6 +16,9 @@ import { Smartphone, CreditCard, ShoppingBag, Zap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast'; 
 import type { Transaction } from '@/types/transaction';
 import { motion, AnimatePresence } from 'framer-motion';
+import { auth, db } from '@/firebase/firebaseConfig';
+import { collection, addDoc, serverTimestamp, doc, updateDoc } from 'firebase/firestore';
+import { useBankAccount } from '@/hooks/useBankAccount';
 
 // --- Utilities ---
 const formatINR = (val: string | number) => {
@@ -83,6 +86,7 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
   onClose,
   onTransaction
 }) => {
+  const { account } = useBankAccount();
   const [amountRaw, setAmountRaw] = useState('');
   const [merchant, setMerchant] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -163,6 +167,24 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
       toast({
         title: 'Missing details',
         description: 'Please enter a valid amount and merchant.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (!account) {
+      toast({
+        title: 'No Account Found',
+        description: 'Please create a bank account first.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    if (account.balance < amount) {
+      toast({
+        title: 'Insufficient Balance',
+        description: `Your balance is ${formatINR(account.balance)}. Please add money.`,
         variant: 'destructive'
       });
       return;
@@ -254,14 +276,18 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
     }, 700);
   };
 
-  const completeTransaction = (isSuccess: boolean, methodId: string, ref: string, amt: number, mch: string) => {
+  const completeTransaction = async (isSuccess: boolean, methodId: string, ref: string, amt: number, mch: string) => {
     setIsProcessing(false);
     setStatus(isSuccess ? 'COMPLETED' : 'FAILED');
 
-    const transaction: Transaction = {
-      id: `tx-${methodId}-${Date.now()}`,
+    const now = new Date();
+    const randomMinutes = Math.floor(Math.random() * 60);
+    const randomHours = Math.floor(Math.random() * 24);
+    const transactionTime = new Date(now.getTime() - (randomMinutes * 60000) - (randomHours * 3600000));
+    
+    const transaction = {
       date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString(),
+      time: transactionTime.toLocaleTimeString(),
       description: `Payment via ${methodLabel}`,
       merchant: mch,
       amount: -Math.abs(amt),
@@ -272,7 +298,25 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
       location: 'Online'
     };
 
-    onTransaction(transaction);
+    // Save to Firestore with userId and update account balance
+    if (auth.currentUser && isSuccess && account) {
+      try {
+        // Deduct from account balance
+        await updateDoc(doc(db, 'bankAccounts', auth.currentUser.uid), {
+          balance: account.balance - amt
+        });
+
+        // Save transaction
+        await addDoc(collection(db, 'payments'), {
+          ...transaction,
+          userId: auth.currentUser.uid,
+          timestamp: serverTimestamp()
+        });
+        console.log('Transaction saved to Firestore successfully');
+      } catch (error) {
+        console.error('Error saving transaction:', error);
+      }
+    }
 
     toast({
       title: isSuccess ? 'Payment Successful' : 'Payment Failed',

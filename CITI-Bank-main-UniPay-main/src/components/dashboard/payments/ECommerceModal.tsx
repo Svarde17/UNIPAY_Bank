@@ -1,8 +1,11 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { ShoppingBag } from 'lucide-react';
+import { db, auth } from '../../../firebase/firebaseConfig';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 interface ECommerceModalProps {
   open: boolean;
@@ -10,6 +13,8 @@ interface ECommerceModalProps {
 }
 
 const ECommerceModal: React.FC<ECommerceModalProps> = ({ open, onClose }) => {
+  const [amount, setAmount] = useState('');
+  
   const ecommercePlatforms = [
     { 
       name: 'Amazon', 
@@ -37,8 +42,41 @@ const ECommerceModal: React.FC<ECommerceModalProps> = ({ open, onClose }) => {
     }
   ];
 
-  const handlePlatformClick = (url: string) => {
-    window.open(url, '_blank');
+  const handlePlatformClick = async (platform: { name: string; url: string }) => {
+    if (!amount || parseFloat(amount) <= 0) {
+      alert('Please enter a valid amount first.');
+      return;
+    }
+
+    if (!auth.currentUser) {
+      alert('Please login to make a purchase.');
+      return;
+    }
+
+    try {
+      // Save transaction to Firestore
+      await addDoc(collection(db, 'payments'), {
+        userId: auth.currentUser.uid,
+        date: new Date().toISOString().split('T')[0],
+        time: new Date().toLocaleTimeString(),
+        description: `Shopping on ${platform.name}`,
+        merchantName: platform.name,
+        amount: -Math.abs(parseFloat(amount)),
+        category: 'Shopping',
+        status: 'Completed',
+        type: 'Purchase',
+        reference: `EC${Math.random().toString(36).substring(2, 15).toUpperCase()}`,
+        location: 'Online',
+        timestamp: serverTimestamp(),
+      });
+
+      alert(`Purchase of $${amount} on ${platform.name} recorded successfully!`);
+      window.open(platform.url, '_blank');
+      onClose();
+    } catch (error) {
+      console.error('Error saving transaction:', error);
+      alert('Failed to record transaction. Please try again.');
+    }
   };
 
   return (
@@ -52,6 +90,17 @@ const ECommerceModal: React.FC<ECommerceModalProps> = ({ open, onClose }) => {
         </DialogHeader>
         
         <div className="space-y-4">
+          <div>
+            <label className="text-sm font-medium mb-2 block">Shopping Amount ($)</label>
+            <Input
+              placeholder="Enter amount to spend"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              type="number"
+              min="0"
+              step="0.01"
+            />
+          </div>
           <p className="text-sm text-gray-600">Choose your preferred platform to start shopping</p>
           
           <div className="grid grid-cols-2 gap-3">
@@ -60,7 +109,7 @@ const ECommerceModal: React.FC<ECommerceModalProps> = ({ open, onClose }) => {
                 key={platform.name}
                 variant="outline"
                 className={`h-auto p-4 flex flex-col items-center gap-2 ${platform.color} transition-all duration-200`}
-                onClick={() => handlePlatformClick(platform.url)}
+                onClick={() => handlePlatformClick(platform)}
               >
                 <span className="text-3xl">{platform.logo}</span>
                 <span className="font-semibold text-sm">{platform.name}</span>

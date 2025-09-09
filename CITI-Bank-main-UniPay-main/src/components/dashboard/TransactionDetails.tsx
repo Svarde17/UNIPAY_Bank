@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Transaction } from '@/types/transaction';
+import { useToast } from '@/hooks/use-toast';
 
 interface TransactionDetailsProps {
   transaction: Transaction | null;
@@ -38,11 +39,12 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({
   const [selectedCategory, setSelectedCategory] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const { toast } = useToast();
   
   useEffect(() => {
     if (transaction) {
       setSelectedCategory(transaction.category);
-      setNotes(transaction.notes || ''); // assuming transaction may have notes property
+      setNotes((transaction as any).notes || '');
     }
     setIsEditing(false);
   }, [transaction]);
@@ -59,17 +61,23 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({
       const updatedTransaction: Transaction = {
         ...transaction,
         category: selectedCategory,
-        notes: notes.trim(),
+        ...(notes.trim() && { notes: notes.trim() }),
       };
       // Call the update handler passed from parent to update in DB
       await onUpdate(updatedTransaction);
 
-      // If success
       setIsEditing(false);
-      alert('Changes saved successfully!');
+      toast({
+        title: "Success",
+        description: "Changes saved successfully!",
+      });
     } catch (error) {
       console.error('Failed to save changes:', error);
-      alert('Failed to save changes. Please try again.');
+      toast({
+        title: "Error",
+        description: "Failed to save changes. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }
@@ -100,7 +108,7 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({
           <div className="mb-8 text-center">
             <div className="text-3xl font-semibold mb-1">
               <span className={transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'}>
-                {transaction.amount >= 0 ? '+' : '-'}${Math.abs(transaction.amount).toFixed(2)}
+                {transaction.amount >= 0 ? '+' : ''}₹{Math.abs(transaction.amount).toLocaleString()}
               </span>
             </div>
             <Badge className={`
@@ -124,7 +132,7 @@ const TransactionDetails: React.FC<TransactionDetailsProps> = ({
               
               <div>
                 <h3 className="text-sm text-gray-500 mb-1">Merchant</h3>
-                <p className="font-medium">{transaction.merchantName}</p>
+                <p className="font-medium">{transaction.merchant}</p>
               </div>
               
               <div>
