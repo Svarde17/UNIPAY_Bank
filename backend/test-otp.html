@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTP Test - UniPay</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 50px auto; padding: 20px; }
+        .container { background: #f9f9f9; padding: 30px; border-radius: 10px; }
+        input, button { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; }
+        button { background: #007bff; color: white; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .result { margin: 15px 0; padding: 10px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .step { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 UniPay OTP Test</h1>
+        
+        <div class="step">
+            <h3>Step 1: Send OTP</h3>
+            <input type="tel" id="mobile" placeholder="Enter US mobile number (e.g., 8378852800)" maxlength="10">
+            <button onclick="sendOTP()" id="sendBtn">Send OTP</button>
+            <div id="sendResult"></div>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: Verify OTP</h3>
+            <input type="text" id="otp" placeholder="Enter 6-digit OTP" maxlength="6">
+            <button onclick="verifyOTP()" id="verifyBtn" disabled>Verify OTP</button>
+            <div id="verifyResult"></div>
+        </div>
+
+        <div class="step">
+            <h3>📋 Instructions:</h3>
+            <ul>
+                <li>Enter your US mobile number (10 digits)</li>
+                <li>Click "Send OTP" to receive SMS</li>
+                <li>Enter the 6-digit OTP you received</li>
+                <li>Click "Verify OTP" to complete verification</li>
+            </ul>
+            <p><strong>Note:</strong> Use a US mobile number that can receive SMS messages.</p>
+        </div>
+    </div>
+
+    <script>
+        let currentMobile = '';
+
+        async function sendOTP() {
+            const mobile = document.getElementById('mobile').value.trim();
+            const sendBtn = document.getElementById('sendBtn');
+            const sendResult = document.getElementById('sendResult');
+
+            if (!mobile || mobile.length < 10) {
+                showResult('sendResult', 'Please enter a valid 10-digit mobile number', 'error');
+                return;
+            }
+
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Sending...';
+
+            try {
+                const response = await fetch('http://localhost:5000/api/otp/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mobile })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentMobile = result.mobile;
+                    showResult('sendResult', `✅ OTP sent to ${result.mobile}`, 'success');
+                    document.getElementById('verifyBtn').disabled = false;
+                } else {
+                    showResult('sendResult', `❌ ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showResult('sendResult', `❌ Error: ${error.message}`, 'error');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send OTP';
+            }
+        }
+
+        async function verifyOTP() {
+            const otp = document.getElementById('otp').value.trim();
+            const verifyBtn = document.getElementById('verifyBtn');
+            const verifyResult = document.getElementById('verifyResult');
+
+            if (!otp || otp.length !== 6) {
+                showResult('verifyResult', 'Please enter a 6-digit OTP', 'error');
+                return;
+            }
+
+            if (!currentMobile) {
+                showResult('verifyResult', 'Please send OTP first', 'error');
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Verifying...';
+
+            try {
+                const response = await fetch('http://localhost:5000/api/otp/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mobile: currentMobile, otp })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showResult('verifyResult', `🎉 ${result.message}`, 'success');
+                } else {
+                    showResult('verifyResult', `❌ ${result.error}`, 'error');
+                }
+            } catch (error) {
+                showResult('verifyResult', `❌ Error: ${error.message}`, 'error');
+            } finally {
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify OTP';
+            }
+        }
+
+        function showResult(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        // Enable number-only input for mobile
+        document.getElementById('mobile').addEventListener('input', function(e) {
+            this.value = this.value.replace(/\D/g, '').slice(0, 10);
+        });
+
+        // Enable number-only input for OTP
+        document.getElementById('otp').addEventListener('input', function(e) {
+            this.value = this.value.replace(/\D/g, '').slice(0, 6);
+        });
+    </script>
+</body>
+</html>

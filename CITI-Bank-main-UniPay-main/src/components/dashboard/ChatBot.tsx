@@ -1,22 +1,23 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { MessageSquare, X, Send } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { MessageCircle, X, Send } from 'lucide-react';
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=';
-const API_KEY = 'AIzaSyAFxwIMf9uiXHax67oNyicjHWQk1vG33o8';
+interface ChatMessage {
+  id: string;
+  type: 'user' | 'bot';
+  text: string;
+  timestamp: number;
+}
 
 const ChatBot = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [message, setMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [chatMessages, setChatMessages] = useState([
-    { type: 'bot', text: 'Hi! I am your assistant. Ask me anything 🔍' },
-  ]);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const lastRequestTime = useRef<number>(0);
-
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -25,55 +26,69 @@ const ChatBot = () => {
     scrollToBottom();
   }, [chatMessages]);
 
+  useEffect(() => {
+    if (isOpen && chatMessages.length === 0) {
+      const welcomeMessage: ChatMessage = {
+        id: Date.now().toString(),
+        type: 'bot',
+        text: `Hello! 👋 I'm your UniPay AI assistant. I can help you with account information, payments, transactions, and banking queries. How can I assist you today?`,
+        timestamp: Date.now()
+      };
+      setChatMessages([welcomeMessage]);
+    }
+  }, [isOpen, chatMessages.length]);
+
   const handleSendMessage = async () => {
     if (!message.trim() || isLoading) return;
 
-    const now = Date.now();
-    if (now - lastRequestTime.current < 2000) {
-      setChatMessages((prev) => [
-        ...prev,
-        { type: 'bot', text: 'Please wait a moment before sending another message.' },
-      ]);
-      return;
-    }
+    const userMessage: ChatMessage = {
+      id: Date.now().toString(),
+      type: 'user',
+      text: message,
+      timestamp: Date.now()
+    };
 
-    const userMessage = { type: 'user', text: message };
-    setChatMessages((prev) => [...prev, userMessage]);
+    setChatMessages(prev => [...prev, userMessage]);
     setMessage('');
     setIsLoading(true);
-    lastRequestTime.current = now;
 
-    try {
-      const res = await fetch(`${GEMINI_API_URL}${API_KEY}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }],
-        }),
-      });
-
-      if (res.status === 429) {
-        setChatMessages((prev) => [
-          ...prev,
-          { type: 'bot', text: 'Too many requests. Please try again in a few minutes.' },
-        ]);
-        return;
-      }
-
-      const data = await res.json();
-      const botText = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I couldn\'t understand that.';
-
-      setChatMessages((prev) => [...prev, { type: 'bot', text: botText }]);
-    } catch (error) {
-      console.error('Error:', error);
-      setChatMessages((prev) => [
-        ...prev,
-        { type: 'bot', text: 'Service temporarily unavailable. Please try again later.' },
-      ]);
-    } finally {
+    // Simulate bot response
+    setTimeout(() => {
+      const botResponse = getBotResponse(message);
+      const botMessage: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        type: 'bot',
+        text: botResponse,
+        timestamp: Date.now()
+      };
+      setChatMessages(prev => [...prev, botMessage]);
       setIsLoading(false);
-    }
+    }, 1000);
   };
+
+  const getBotResponse = (userMessage: string): string => {
+    const msg = userMessage.toLowerCase();
+    
+    if (msg.includes('balance') || msg.includes('account')) {
+      return 'Your current account balance is ₹25,000. You can check detailed balance information in your dashboard.';
+    }
+    if (msg.includes('transaction') || msg.includes('payment')) {
+      return 'You can view your recent transactions in the Transactions section. Would you like me to help you with a specific transaction?';
+    }
+    if (msg.includes('loan') || msg.includes('credit')) {
+      return 'I can help you with loan applications! You can apply for personal loans, home loans, or business loans through our Loans & Credit section.';
+    }
+    if (msg.includes('card') || msg.includes('debit') || msg.includes('credit card')) {
+      return 'You can apply for debit or credit cards from your dashboard. Our cards come with great benefits and rewards!';
+    }
+    if (msg.includes('help') || msg.includes('support')) {
+      return 'I\'m here to help! I can assist with:\n• Account balance and transactions\n• UPI payments and transfers\n• Bill payments and recharges\n• Loan applications\n• Card services';
+    }
+    
+    return 'Thanks for your message! I\'m here to help with:\n• Account balance and transactions\n• UPI payments and transfers\n• Bill payments and recharges\n• Loan applications\n\nWhat would you like to know more about?';
+  };
+
+
 
   return (
     <>
@@ -84,7 +99,7 @@ const ChatBot = () => {
           className="rounded-full w-14 h-14 bg-blue-600 hover:bg-blue-700 shadow-lg hover:shadow-xl transition-all duration-200"
           title="Chat with Assistant"
         >
-          <MessageSquare size={24} />
+          <MessageCircle size={24} />
         </Button>
       </div>
 
@@ -145,7 +160,7 @@ const ChatBot = () => {
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
                       placeholder={isLoading ? "Thinking..." : "Type your message..."}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                      onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
                       className="flex-1"
                       disabled={isLoading}
                     />

@@ -242,7 +242,9 @@ const RegisterForm = () => {
                 uid: user.uid,
                 name: name || user.displayName || 'N/A',
                 email: user.email,
-                mobile: mobile || 'N/A', // Mobile number might not be available from Google signup
+                mobile: mobile || 'N/A',
+                balance: 0,
+                totalSpent: 0,
                 ocrExtractedText: kycUpload.ocrText || null,
                 createdAt: new Date().toISOString(),
                 emailVerified: user.emailVerified
@@ -454,6 +456,11 @@ const RegisterForm = () => {
         try {
             const result = await signInWithPopup(auth, googleProvider);
             const user = result.user;
+
+            // Store user ID in localStorage for dashboard data fetching
+            localStorage.setItem('userId', user.uid);
+            localStorage.setItem('userEmail', user.email || '');
+            localStorage.setItem('userName', user.displayName || user.email?.split('@')[0] || 'User');
 
             // Google sign-up usually means email is already verified
             await saveUserData({ ...user, emailVerified: true }); 

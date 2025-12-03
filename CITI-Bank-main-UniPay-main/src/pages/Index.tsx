@@ -1,6 +1,6 @@
 
 import React from 'react';
-import Navbar from '@/components/common/Navbar';
+import EnhancedNavbar from '@/components/common/EnhancedNavbar';
 import Hero from '@/components/landing/Hero';
 import Features from '@/components/landing/Features';
 import Cta from '@/components/landing/Cta';
@@ -18,7 +18,8 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-white">
-      <Navbar />
+      <EnhancedNavbar />
+      <div className="pt-20">
       <Hero />
       
       {/* Trust Indicators */}
@@ -98,12 +99,13 @@ const Index = () => {
             </div>
             <div className="flex items-center space-x-4">
               <Badge variant="outline" className="text-gray-300 border-gray-600">
-                🏆 CCIC Hackathon Winners 2025
+                🏆Ultimate Payments
               </Badge>
             </div>
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 };

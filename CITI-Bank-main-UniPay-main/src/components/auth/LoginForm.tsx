@@ -7,11 +7,12 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../../firebase/firebaseConfig';
-
+import { Eye, EyeOff, Mail, Lock, Loader2 } from 'lucide-react';
 
 function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const navigate = useNavigate();
@@ -34,6 +35,12 @@ function LoginForm() {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+
+      // Store user ID in localStorage for dashboard data fetching
+      localStorage.setItem('userId', user.uid);
+      localStorage.setItem('userEmail', user.email || '');
+      localStorage.setItem('userName', user.displayName || user.email?.split('@')[0] || 'User');
+      console.log('🔑 Email login - User ID:', user.uid);
 
       toast({
         title: "Success",
@@ -81,6 +88,11 @@ function LoginForm() {
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
 
+      // Store user ID in localStorage for dashboard data fetching
+      localStorage.setItem('userId', user.uid);
+      localStorage.setItem('userEmail', user.email || '');
+      localStorage.setItem('userName', user.displayName || user.email?.split('@')[0] || 'User');
+
       toast({
         title: "Success",
         description: `Welcome to UNI-PAY, ${user.displayName || user.email}!`,
@@ -112,21 +124,26 @@ function LoginForm() {
     }
   };
 
+
+
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h1 className="text-2xl font-bold">Welcome back</h1>
-        <p className="text-gray-600 mt-1">Sign in to your UNI-PAY account</p>
+    <div className="space-y-8">
+      <div className="text-center space-y-2">
+        <div className="mx-auto w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center mb-4">
+          <span className="text-white font-bold text-2xl">U</span>
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight">Welcome back</h1>
+        <p className="text-muted-foreground">Sign in to your UNI-PAY account to continue</p>
       </div>
 
       <Button
         variant="outline"
-        className="w-full flex items-center justify-center gap-2"
+        className="w-full h-12 flex items-center justify-center gap-3 border-2 hover:bg-gray-50 transition-all duration-200"
         onClick={handleGoogleLogin}
         disabled={isGoogleLoading || isLoading}
       >
         {isGoogleLoading ? (
-          <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-300 border-t-blue-600"></div>
+          <Loader2 className="h-5 w-5 animate-spin" />
         ) : (
           <svg className="h-5 w-5" viewBox="0 0 24 24">
             <path
@@ -143,7 +160,7 @@ function LoginForm() {
               fill="#EA4335" />
           </svg>
         )}
-        {isGoogleLoading ? "Signing in..." : "Continue with Google"}
+        <span className="font-medium">{isGoogleLoading ? "Signing in..." : "Continue with Google"}</span>
       </Button>
 
       <div className="relative">
@@ -155,47 +172,71 @@ function LoginForm() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={isLoading || isGoogleLoading}
-              required />
+            <Label htmlFor="email" className="text-sm font-medium">Email Address</Label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="email"
+                type="email"
+                placeholder="Enter your email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading || isGoogleLoading}
+                className="pl-10 h-12 border-2 focus:border-primary transition-colors"
+                required
+              />
+            </div>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password">Password</Label>
-              <Button variant="link" className="p-0 h-auto text-xs" type="button">
+              <Label htmlFor="password" className="text-sm font-medium">Password</Label>
+              <Button variant="link" className="p-0 h-auto text-xs text-primary hover:text-primary/80" type="button">
                 Forgot password?
               </Button>
             </div>
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={isLoading || isGoogleLoading}
-              required />
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading || isGoogleLoading}
+                className="pl-10 pr-10 h-12 border-2 focus:border-primary transition-colors"
+                required
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                onClick={() => setShowPassword(!showPassword)}
+                disabled={isLoading || isGoogleLoading}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <Eye className="h-4 w-4 text-muted-foreground" />
+                )}
+              </Button>
+            </div>
           </div>
           <Button
-            className="w-full"
+            className="w-full h-12 text-base font-medium bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transition-all duration-200"
             type="submit"
             disabled={isLoading || isGoogleLoading}
           >
             {isLoading ? (
               <div className="flex items-center gap-2">
-                <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Signing in...
               </div>
             ) : (
-              "Sign in"
+              "Sign in to UNI-PAY"
             )}
           </Button>
         </div>

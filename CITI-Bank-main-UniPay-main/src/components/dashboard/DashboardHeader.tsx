@@ -222,6 +222,11 @@ const DashboardHeader = () => {
 
   const handleLogout = async () => {
     try {
+      // Clear user data from localStorage
+      localStorage.removeItem('userId');
+      localStorage.removeItem('userEmail');
+      localStorage.removeItem('userName');
+      
       await signOut(auth);        // Ends the Firebase session
       console.log("User signed out");
       navigate('/');              // Redirect to landing page

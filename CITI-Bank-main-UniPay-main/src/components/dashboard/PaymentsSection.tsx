@@ -3,11 +3,9 @@ import React, { useState } from 'react';
 import { CreditCard, Building2, Smartphone, ShoppingBag } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import CreditCardModal from './payments/CreditCardModal';
 import NetBankingModal from './payments/NetBankingModal';
-import UPIModal from './payments/UPIModal';
+import ComprehensivePaymentModal from '@/components/payments/ComprehensivePaymentModal';
 import ECommerceModal from './payments/ECommerceModal';
-import EWalletModal from './payments/EWalletModal';
 
 const PaymentsSection = () => {
   const [activeModal, setActiveModal] = useState<string | null>(null);
@@ -19,14 +17,6 @@ const PaymentsSection = () => {
 
   const paymentMethods = [
     {
-      id: 'card',
-      title: 'Credit/Debit Card',
-      description: 'Pay securely with your card',
-      icon: <CreditCard size={24} />,
-      bgColor: 'bg-blue-50 hover:bg-blue-100',
-      iconColor: 'text-blue-600'
-    },
-    {
       id: 'netbanking',
       title: 'Net Banking',
       description: 'Pay through your bank',
@@ -36,8 +26,8 @@ const PaymentsSection = () => {
     },
     {
       id: 'upi',
-      title: 'UPI Payment',
-      description: 'Pay using UPI apps',
+      title: 'All Payment Methods',
+      description: 'Cards, UPI, Net Banking, Wallets',
       icon: <Smartphone size={24} />,
       bgColor: 'bg-purple-50 hover:bg-purple-100',
       iconColor: 'text-purple-600'
@@ -49,14 +39,6 @@ const PaymentsSection = () => {
       icon: <ShoppingBag size={24} />,
       bgColor: 'bg-orange-50 hover:bg-orange-100',
       iconColor: 'text-orange-600'
-    },
-    {
-      id: 'ewallet',
-      title: 'E-Wallet',
-      description: 'Pay with digital wallets',
-      icon: <ShoppingBag size={24} />,
-      bgColor: 'bg-purple-50 hover:bg-purple-100',
-      iconColor: 'text-purple-600'
     }
   ];
 
@@ -84,24 +66,16 @@ const PaymentsSection = () => {
       </div>
 
       {/* Payment Modals */}
-      <CreditCardModal 
-        open={activeModal === 'card'} 
-        onClose={() => setActiveModal(null)} 
-      />
       <NetBankingModal 
         open={activeModal === 'netbanking'} 
         onClose={() => setActiveModal(null)} 
       />
-      <UPIModal 
+      <ComprehensivePaymentModal 
         open={activeModal === 'upi'} 
         onClose={() => setActiveModal(null)} 
       />
       <ECommerceModal 
         open={activeModal === 'ecommerce'} 
-        onClose={() => setActiveModal(null)} 
-      />
-      <EWalletModal 
-        open={activeModal === 'ewallet'} 
         onClose={() => setActiveModal(null)} 
       />
     </>

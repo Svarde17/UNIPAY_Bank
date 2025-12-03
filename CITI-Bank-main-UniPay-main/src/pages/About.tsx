@@ -26,8 +26,8 @@ const About = () => {
     },
     {
       icon: <Award className="h-8 w-8 text-purple-600" />,
-      title: "Student Project",
-      description: "Developed as part of Citi Campus Innovation Challenge (CCIC) Hackathon 2025."
+      title: "Professional Project",
+      description: "Built with modern technologies and industry best practices for real-world usage."
     }
   ];
 
@@ -40,22 +40,10 @@ const About = () => {
 
   const team = [
     {
-      name: "Shrinjita Paul",
-      role: "Team Lead & Product Manager",
-      image: "https://images.unsplash.com/photo-1494790108755-2616b612b786?w=150&h=150&fit=crop&crop=face",
-      linkedin: "https://www.linkedin.com/in/shrinjita-paul-8a940a248/"
-    },
-    {
       name: "Sahil Varde",
-      role: "Full Stack Developer",
+      role: "Full Stack Developer & Creator",
       image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&h=150&fit=crop&crop=face",
       linkedin: "https://www.linkedin.com/in/sahil-varde-677516268"
-    },
-    {
-      name: "Tanmay Pawara",
-      role: "Frontend Architect",
-      image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face",
-      linkedin: "https://www.linkedin.com/in/tanmay-pawara-b5219536a/"
     }
   ];
 
@@ -75,9 +63,7 @@ const About = () => {
               <span className="font-bold text-xl">UNI-PAY</span>
             </div>
           </div>
-          <Badge variant="secondary" className="bg-green-100 text-green-800">
-            🏆 CCIC Hackathon Winners
-          </Badge>
+
         </div>
       </div>
 
@@ -150,7 +136,7 @@ const About = () => {
             The brilliant minds behind UniPay's success
           </p>
         </div>
-        <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+        <div className="flex justify-center">
           {team.map((member, index) => (
             <Card key={index} className="text-center p-6 hover:shadow-lg transition-shadow">
               <CardContent className="p-0">

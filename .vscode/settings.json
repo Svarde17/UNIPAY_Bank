@@ -1,0 +1,7 @@
+{
+    "files.autoSave": "afterDelay",
+    "editor.codeActionsOnSave": {
+
+    },
+    "github.copilot.chat.newWorkspace.useContext7": false
+}

@@ -6,7 +6,8 @@ import { Label } from '@/components/ui/label';
 import { QrCode, Copy, CheckCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useToast } from '@/hooks/use-toast';
-import { useBankAccount } from '@/hooks/useBankAccount';
+import MPINVerification from '@/components/auth/MPINVerification';
+import MPINSetup from '@/components/auth/MPINSetup';
 
 interface UPIScannerProps {
   open: boolean;
@@ -15,9 +16,42 @@ interface UPIScannerProps {
 
 const UPIScanner: React.FC<UPIScannerProps> = ({ open, onClose }) => {
   const [amount, setAmount] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const { account, addMoney } = useBankAccount();
+  const [showMPINVerification, setShowMPINVerification] = useState(false);
+  const [showMPINSetup, setShowMPINSetup] = useState(false);
+  const [userAccount, setUserAccount] = useState(null);
   const { toast } = useToast();
+  const userId = localStorage.getItem('userId') || null;
+  
+  // Check if user has account with MPIN
+  React.useEffect(() => {
+    const checkUserAccount = async () => {
+      console.log('Checking user account, userId:', userId);
+      
+      if (!userId) {
+        console.log('No userId, setting userAccount to null');
+        setUserAccount(null);
+        return;
+      }
+      
+      try {
+        const response = await fetch(`http://localhost:5000/api/users/${userId}`);
+        const result = await response.json();
+        console.log('User account check result:', result);
+        if (result.success) {
+          setUserAccount(result.user);
+        } else {
+          setUserAccount(null);
+        }
+      } catch (error) {
+        console.error('Error checking user account:', error);
+        setUserAccount(null);
+      }
+    };
+    
+    if (open) {
+      checkUserAccount();
+    }
+  }, [open, userId]);
 
   const upiId = 'sahilvarde17-1@oksbi';
   const qrData = `upi://pay?pa=${upiId}&pn=UniPay&am=${amount}&tn=Add Money to UniPay&cu=INR`;
@@ -30,31 +64,35 @@ const UPIScanner: React.FC<UPIScannerProps> = ({ open, onClose }) => {
     });
   };
 
-  const simulatePayment = async () => {
-    if (!amount || !account) return;
+  const handleAddMoney = () => {
+    console.log('Add Money clicked:', { amount, userId, userAccount });
     
-    setIsProcessing(true);
+    if (!amount) {
+      toast({ title: "Please enter amount", variant: "destructive" });
+      return;
+    }
     
-    // Simulate payment processing
-    setTimeout(async () => {
-      try {
-        await addMoney(Number(amount));
-        toast({
-          title: "Money Added Successfully!",
-          description: `₹${amount} has been added to your account`,
-        });
-        setAmount('');
-        onClose();
-      } catch (error) {
-        toast({
-          title: "Payment Failed",
-          description: "Please try again",
-          variant: "destructive",
-        });
-      } finally {
-        setIsProcessing(false);
-      }
-    }, 3000);
+    // Always show MPIN setup for new users or users without MPIN
+    if (!userId || !userAccount || !userAccount.mpinCreated) {
+      console.log('Showing MPIN Setup');
+      setShowMPINSetup(true);
+      return;
+    }
+    
+    console.log('Showing MPIN Verification');
+    setShowMPINVerification(true);
+  };
+  
+  const handleMPINCreated = (userData: any) => {
+    setUserAccount(userData);
+    setShowMPINVerification(true);
+  };
+  
+  const handleMoneyAdded = () => {
+    setAmount('');
+    onClose();
+    // Refresh page to show updated balance
+    window.location.reload();
   };
 
   return (
@@ -76,7 +114,7 @@ const UPIScanner: React.FC<UPIScannerProps> = ({ open, onClose }) => {
               placeholder="Enter amount"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              disabled={isProcessing}
+              disabled={false}
             />
           </div>
 
@@ -97,25 +135,45 @@ const UPIScanner: React.FC<UPIScannerProps> = ({ open, onClose }) => {
               </div>
 
               <Button 
-                onClick={simulatePayment} 
-                disabled={isProcessing}
+                onClick={handleAddMoney}
                 className="w-full"
               >
-                {isProcessing ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2"></div>
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle size={16} className="mr-2" />
-                    Simulate Payment
-                  </>
-                )}
+                <CheckCircle size={16} className="mr-2" />
+                Add Money
+              </Button>
+            </div>
+          )}
+          
+          {/* For new users without amount, show direct create account button */}
+          {!amount && !userId && (
+            <div className="text-center">
+              <p className="text-gray-600 mb-4">Create your account to get started</p>
+              <Button 
+                onClick={() => setShowMPINSetup(true)}
+                className="w-full"
+              >
+                <CheckCircle size={16} className="mr-2" />
+                Create Account
               </Button>
             </div>
           )}
         </div>
+        
+        <MPINSetup 
+          open={showMPINSetup}
+          onClose={() => setShowMPINSetup(false)}
+          onMPINCreated={handleMPINCreated}
+        />
+        
+        {userId && (
+          <MPINVerification 
+            open={showMPINVerification}
+            onClose={() => setShowMPINVerification(false)}
+            onVerified={handleMoneyAdded}
+            amount={parseFloat(amount) || 0}
+            userId={userId}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

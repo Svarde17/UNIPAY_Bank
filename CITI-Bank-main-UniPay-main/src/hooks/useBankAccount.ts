@@ -9,19 +9,10 @@ interface BankAccount {
   balance: number;
   upiId: string;
   hasDebitCard: boolean;
-  hasCreditCard: boolean;
   debitCard?: {
     number: string;
     expiryDate: string;
     cvv: string;
-    status: 'active' | 'blocked';
-  };
-  creditCard?: {
-    number: string;
-    expiryDate: string;
-    cvv: string;
-    limit: number;
-    used: number;
     status: 'active' | 'blocked';
   };
   createdAt: Date;
@@ -73,7 +64,6 @@ export const useBankAccount = () => {
       balance: 0,
       upiId,
       hasDebitCard: false,
-      hasCreditCard: false,
       createdAt: new Date()
     };
 
@@ -104,23 +94,18 @@ export const useBankAccount = () => {
     });
   };
 
-  const applyForCreditCard = async () => {
-    if (!currentUser || !account) return;
 
-    const creditCard = {
-      number: `5555${Math.random().toString().slice(2, 14)}`,
-      expiryDate: `${String(new Date().getMonth() + 1).padStart(2, '0')}/${String(new Date().getFullYear() + 5).slice(-2)}`,
-      cvv: Math.floor(Math.random() * 900 + 100).toString(),
-      limit: 50000,
-      used: 0,
-      status: 'active' as const
-    };
 
+  const toggleDebitCardStatus = async () => {
+    if (!currentUser || !account?.debitCard) return;
+
+    const newStatus = account.debitCard.status === 'active' ? 'blocked' : 'active';
     await updateDoc(doc(db, 'bankAccounts', currentUser), {
-      hasCreditCard: true,
-      creditCard
+      'debitCard.status': newStatus
     });
   };
+
+
 
   return {
     account,
@@ -128,6 +113,6 @@ export const useBankAccount = () => {
     createAccount,
     addMoney,
     applyForDebitCard,
-    applyForCreditCard
+    toggleDebitCardStatus
   };
 };

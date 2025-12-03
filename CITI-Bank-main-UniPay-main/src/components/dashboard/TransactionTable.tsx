@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+
 import { db, auth } from '../../firebase/firebaseConfig';
 import { collection, getDocs, query, where, orderBy } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -42,7 +43,7 @@ const TransactionTable: React.FC<TransactionTableProps> = ({ transactions = [], 
             <TableHead>Category</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Amount</TableHead>
-            <TableHead className="w-10"></TableHead>
+            <TableHead className="w-20">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -94,25 +95,48 @@ const TransactionTable: React.FC<TransactionTableProps> = ({ transactions = [], 
                 </div>
               </TableCell>
               <TableCell>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 w-8 p-0"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onViewDetails && onViewDetails(transaction);
-                  }}
-                >
-                  <span className="sr-only">View details</span>
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      try {
+                        const jsPDF = (await import('jspdf')).default;
+                        const doc = new jsPDF();
+                        doc.text('Transaction Receipt', 20, 20);
+                        doc.text(`Amount: ₹${Math.abs(transaction.amount)}`, 20, 40);
+                        doc.text(`Date: ${new Date(transaction.date).toLocaleDateString()}`, 20, 60);
+                        doc.save(`receipt-${transaction.id}.pdf`);
+                      } catch (error) {
+                        alert('PDF download failed');
+                      }
+                    }}
+                    title="Download Receipt"
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </Button>
+                    <Download className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewDetails && onViewDetails(transaction);
+                    }}
+                    title="View Details"
+                  >
+                    <svg
+                      className="h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </Button>
+                </div>
               </TableCell>
             </TableRow>
           ))}
